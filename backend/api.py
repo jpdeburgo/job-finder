@@ -39,6 +39,12 @@ Only one search runs at a time, and run history lives in memory, so start
 the server with a single worker (uvicorn's default). Set ``IG_API_TOKEN`` to
 require ``Authorization: Bearer <token>`` on everything but ``/health``; do
 that before exposing the API beyond your own machine.
+
+Set ``IG_MOCK_MODE=1`` to run it offline against mock data (mock_mode.py).
+``/health`` says which mode it's in ({"status": "ok", "mode": "mock"}), and a
+request whose ``X-Job-Finder-Mode`` header names the other mode (the
+dashboard sends it) is refused with a 409, so a mock dashboard can't start a
+real search or a live one change the mock data.
 """
 
 from __future__ import annotations
@@ -65,6 +71,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import job_search
+import mock_mode
 import resume
 import resume_ai
 from job_queries import (
@@ -313,6 +320,29 @@ class RunRequest(BaseModel):
     @classmethod
     def _drop_blank_sites(cls, sites: list[str]) -> list[str]:
         return [site.strip() for site in sites if site.strip()]
+
+
+def check_mode(
+    mode: str | None = Header(default=None, alias=mock_mode.MODE_HEADER),
+) -> None:
+    """Refuse a caller running in the other mode (mock or live): the dashboard
+    sends ``X-Job-Finder-Mode`` with every call. Callers that don't send it
+    (curl, scripts) aren't checked."""
+    wanted = (mode or "").strip().lower()
+    ours = mock_mode.mode()
+    if not wanted or wanted == ours:
+        return
+    if ours == "mock":
+        fix = (f"Start the dashboard with `npm run dev -- --mock`, or restart the API without "
+               f"{mock_mode.MOCK_ENV_VAR}.")
+    else:
+        fix = (f"Restart the API in mock mode: `{mock_mode.MOCK_ENV_VAR}=1 pipenv run uvicorn api:app` "
+               "(or start the dashboard without --mock).")
+    raise HTTPException(
+        status.HTTP_409_CONFLICT,
+        detail=f"The dashboard is in {wanted} mode but the search API is in {ours} mode, so "
+        f"nothing was done. {fix}",
+    )
 
 
 def require_token(authorization: str | None = Header(default=None)) -> None:
@@ -628,6 +658,8 @@ def create_app(
 ) -> FastAPI:
     manager = manager or RunManager()
     open_store = StoreProvider(store_factory)
+    if mock_mode.enabled():
+        print(mock_mode.describe(), flush=True)
     app = FastAPI(
         title="Job Finder API",
         summary="Start job searches from the dashboard. The cron job runs job_search.py directly.",
@@ -651,9 +683,9 @@ def create_app(
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok"}
+        return {"status": "ok", "mode": mock_mode.mode()}
 
-    authorized = [Depends(require_token)]
+    authorized = [Depends(check_mode), Depends(require_token)]
 
     @app.post("/runs", status_code=status.HTTP_202_ACCEPTED, dependencies=authorized)
     def start_run(body: RunRequest | None = None) -> Any:

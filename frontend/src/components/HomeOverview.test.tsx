@@ -52,6 +52,11 @@ describe("with tracked jobs", () => {
     expect(screen.getByText(/5 jobs tracked/)).toHaveTextContent("5 jobs tracked · reading the local file");
   });
 
+  it("says when it's reading the mock data", () => {
+    render(<HomeOverview jobs={jobs} store={{ ...store, description: "mock database at x", mock: true }} />);
+    expect(screen.getByText(/5 jobs tracked/)).toHaveTextContent("5 jobs tracked · reading the mock data");
+  });
+
   it("links each total to the tracker filtered to that status", () => {
     render(<HomeOverview jobs={jobs} store={store} />);
     const expected = [

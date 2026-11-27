@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+import mock_mode
 from gmail_client import GmailNotConfiguredError, get_gmail_service, send_email
 from job_sites import (
     JobSite,
@@ -651,9 +652,16 @@ class ThrottledAdapter(HTTPAdapter):
 
 
 def build_session() -> requests.Session:
-    """Return a throttled session that retries dropped connections and 5xx/429s."""
+    """Return a throttled session that retries dropped connections and 5xx/429s.
+
+    In mock mode (``IG_MOCK_MODE``) it answers from the mock responses instead
+    of the job sites (see mock_mode.py), with no throttling: there's no site
+    to be polite to.
+    """
     session = requests.Session()
     session.headers.update(HEADERS)
+    if mock_mode.enabled():
+        return mock_mode.mount(session)
     retry = Retry(
         total=RETRY_ATTEMPTS,
         backoff_factor=2,
@@ -1225,6 +1233,8 @@ def _email_setup() -> tuple[Any, str]:
     network error) is a real failure and propagates as is.
     """
     recipient = os.environ.get("IG_EMAIL_TO", "").strip()
+    if mock_mode.enabled():
+        recipient = mock_mode.email_recipient()
     if not recipient:
         raise EmailNotConfiguredError(
             "IG_EMAIL_TO is not set. Add it to backend/.env (see .env.example)."
@@ -1280,6 +1290,8 @@ def main(
     Shared by the command line (``python job_search.py``, which the cron job
     runs) and the HTTP API (``api.py``, which the dashboard calls).
     """
+    if mock_mode.enabled():
+        print(mock_mode.describe())
     store = store or get_job_store()
     print(f"Job state: {store.description}")
     seen_ids = store.load_seen_ids()

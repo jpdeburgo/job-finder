@@ -162,6 +162,21 @@ describe("running a search", () => {
     expect(runButton()).toBeEnabled();
   });
 
+  it("explains a mock/live mismatch instead of following another run", async () => {
+    const user = setupUser();
+    const mismatch =
+      "The dashboard is in mock mode but the search API is in live mode, so nothing was done. Restart the API in mock mode: ...";
+    serveApi({ latest: jsonResponse({ error: mismatch }, 409), start: jsonResponse({ error: mismatch }, 409) });
+    renderPanel();
+    // Shown as soon as the page loads, before you try to start a search.
+    expect(await screen.findByTestId("run-unavailable")).toHaveTextContent(mismatch);
+
+    await user.click(runButton());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(`Could not start the search: ${mismatch}`);
+    expect(runButton()).toBeEnabled();
+  });
+
   it("reports a search that couldn't be started", async () => {
     const user = setupUser();
     serveApi({ start: jsonResponse({ error: "The search API isn't reachable at http://127.0.0.1:8000." }, 503) });

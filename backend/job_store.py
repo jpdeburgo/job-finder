@@ -43,6 +43,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Iterator
 
+import mock_mode
 from search_skills import SEARCH_SKILLS_DOCUMENT, SearchSkills
 
 # Where your resume is kept (resume.RESUME_DOCUMENT; not imported, so the
@@ -102,10 +103,13 @@ def utcnow() -> datetime:
 
 
 def local_db_path(override: Path | str | None = None) -> Path:
-    """Return the stand-in's path: explicit argument, then ``IG_LOCAL_DB_PATH``,
-    then ``local_firestore.json`` next to this module."""
+    """Return the stand-in's path: explicit argument, then in mock mode the
+    mock database (mock_mode.py), then ``IG_LOCAL_DB_PATH``, then
+    ``local_firestore.json`` next to this module."""
     if override:
         return Path(override)
+    if mock_mode.enabled():
+        return mock_mode.db_path()
     configured = os.environ.get(LOCAL_DB_PATH_ENV_VAR, "").strip()
     return Path(configured) if configured else DEFAULT_LOCAL_DB_PATH
 
@@ -192,8 +196,10 @@ class FirestoreJobStore:
 
     @classmethod
     def local(cls, path: Path | None = None, verbose: bool = True) -> "FirestoreJobStore":
-        """Use the JSON-file stand-in instead of Firebase."""
-        client = LocalFirestoreClient(local_db_path(path), verbose=verbose)
+        """Use the JSON-file stand-in instead of Firebase (in mock mode, the
+        mock database: a copy of mock_firestore.json, made when missing)."""
+        seed = mock_mode.SEED_DB_PATH if path is None and mock_mode.enabled() else None
+        client = LocalFirestoreClient(local_db_path(path), verbose=verbose, seed=seed)
         return cls(client, **cls._collection_names())
 
     @staticmethod
@@ -622,12 +628,17 @@ class LocalFirestoreClient:
     """File-backed stand-in for the subset of ``google.cloud.firestore.Client``
     that ``FirestoreJobStore`` uses. Prints each call it would have made."""
 
-    def __init__(self, path: Path, verbose: bool = True) -> None:
+    def __init__(self, path: Path, verbose: bool = True, seed: Path | None = None) -> None:
         self.path = Path(path)
         self.verbose = verbose
         self.project = "local"
+        # Mock mode: the file copied to ``path`` whenever it's missing (the
+        # first time, and after you delete it to start over).
+        self.seed = Path(seed) if seed else None
 
     def describe(self) -> str:
+        if self.seed:
+            return f"mock database at {self.path} (a copy of {self.seed.name})"
         return f"local Firestore stand-in at {self.path}"
 
     def collection(self, collection_id: str) -> LocalCollectionReference:
@@ -643,6 +654,8 @@ class LocalFirestoreClient:
             print(f"[local firestore] {indent}{message}")
 
     def _load(self) -> dict[str, dict[str, dict[str, Any]]]:
+        if self.seed and not self.path.exists():
+            mock_mode.seed_copy(self.seed, self.path)
         if not self.path.exists():
             return {}
         data = json.loads(self.path.read_text(encoding="utf-8"))
@@ -742,7 +755,13 @@ def get_job_store(local_path: Path | None = None, verbose: bool = True) -> Fires
       configured, otherwise the local JSON stand-in.
     * ``firestore``: always real Firestore (fails loudly if unconfigured).
     * ``local``: always the local stand-in.
+
+    In mock mode (``IG_MOCK_MODE``, see mock_mode.py) it's always the mock
+    database, whatever ``IG_STATE_BACKEND`` says, so a test run never touches
+    your real jobs.
     """
+    if mock_mode.enabled():
+        return FirestoreJobStore.local(local_path, verbose=verbose)
     backend = os.environ.get("IG_STATE_BACKEND", "auto").strip().lower()
     if backend == "auto":
         backend = "firestore" if firebase_configured() else "local"

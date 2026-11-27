@@ -11,6 +11,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { LocalStoreConfig } from "../config";
 import { normalizeJob, sortNewestFirst } from "../jobs";
+import { seedCopy } from "../mock";
 import { RESUME_DOCUMENT } from "../resume";
 import { SEARCH_SKILLS_DOCUMENT, type SearchSkills } from "../skills";
 import type { Job, StoreInfo } from "../types";
@@ -61,11 +62,15 @@ export class LocalJsonJobStore implements JobStore {
   }
 
   info(): StoreInfo {
+    const { seedPath } = this.config;
     return {
       backend: "local",
-      description: `local Firestore stand-in at ${this.config.path}`,
+      description: seedPath
+        ? `mock database at ${this.config.path} (a copy of ${path.basename(seedPath)})`
+        : `local Firestore stand-in at ${this.config.path}`,
       emulator: false,
       envFile: this.envFile,
+      ...(seedPath ? { mock: true } : {}),
     };
   }
 
@@ -129,6 +134,8 @@ export class LocalJsonJobStore implements JobStore {
   // Internals ----------------------------------------------------------------
 
   private async load(): Promise<Database> {
+    // Mock mode: (re)make the working copy if it's missing.
+    if (this.config.seedPath) seedCopy(this.config.seedPath, this.config.path);
     let text: string;
     try {
       text = await fs.readFile(this.config.path, "utf-8");

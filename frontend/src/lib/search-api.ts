@@ -14,6 +14,7 @@
  */
 
 import { backendDir, loadBackendEnv, type Env } from "./config";
+import { currentMode, MODE_HEADER, type Mode } from "./mock";
 
 export const API_URL_ENV_VAR = "IG_API_URL";
 export const API_TOKEN_ENV_VAR = "IG_API_TOKEN";
@@ -32,16 +33,23 @@ export const REASSESS_TIMEOUT_MS = 5 * 60_000;
 export const RESUME_TIMEOUT_MS = 150_000;
 
 export const START_API_HINT = "Start it with `cd backend && pipenv run uvicorn api:app` (see backend/README.md).";
+export const START_MOCK_API_HINT =
+  "The dashboard is in mock mode, so start it in mock mode too: `cd backend && IG_MOCK_MODE=1 pipenv run uvicorn api:app`.";
 
 export interface SearchApiConfig {
   baseUrl: string;
   token: string | undefined;
+  /**
+   * The dashboard's mode (lib/mock.ts), sent with every call so the API
+   * refuses to act when it's in the other one. Unset: not sent.
+   */
+  mode?: Mode;
 }
 
 export function resolveSearchApiConfig(env: Env = process.env): SearchApiConfig {
   const baseUrl = (env[API_URL_ENV_VAR]?.trim() || DEFAULT_API_URL).replace(/\/+$/, "");
   const token = env[API_TOKEN_ENV_VAR]?.trim() || undefined;
-  return { baseUrl, token };
+  return { baseUrl, token, mode: currentMode(env) };
 }
 
 let envLoaded = false;
@@ -78,6 +86,7 @@ export async function forwardToSearchApi(
   const headers: Record<string, string> = { Accept: "application/json" };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
   if (config.token) headers.Authorization = `Bearer ${config.token}`;
+  if (config.mode) headers[MODE_HEADER] = config.mode;
 
   let upstream: Response;
   try {
@@ -92,7 +101,8 @@ export async function forwardToSearchApi(
     if (error instanceof Error && error.name === "TimeoutError") {
       return errorJson(`The search API at ${config.baseUrl} didn't answer within ${timeoutMs / 1000}s.`, 504);
     }
-    return errorJson(`The search API isn't reachable at ${config.baseUrl}. ${START_API_HINT}`, 503);
+    const hint = config.mode === "mock" ? START_MOCK_API_HINT : START_API_HINT;
+    return errorJson(`The search API isn't reachable at ${config.baseUrl}. ${hint}`, 503);
   }
 
   let body: unknown;

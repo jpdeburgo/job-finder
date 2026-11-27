@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { BriefcaseBusinessIcon } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
+import { MockModeBadge } from "@/components/MockModeBadge";
 import { SiteNav } from "@/components/SiteNav";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -28,7 +30,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </Link>
                 <SiteNav />
               </div>
-              <ThemeToggle />
+              <div className="flex items-center gap-2">
+                <Suspense fallback={null}>
+                  <MockModeBadge />
+                </Suspense>
+                <ThemeToggle />
+              </div>
             </div>
           </header>
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>

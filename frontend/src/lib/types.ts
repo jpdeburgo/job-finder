@@ -145,6 +145,8 @@ export interface StoreInfo {
   emulator: boolean;
   /** The script's `.env` the settings were read from, if one was found. */
   envFile: string | null;
+  /** Mock mode (lib/mock.ts): the mock database, with the search API offline too. */
+  mock?: boolean;
 }
 
 // --- Search runs (backend/api.py) -------------------------------------------------

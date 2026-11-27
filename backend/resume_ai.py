@@ -35,6 +35,7 @@ from typing import Any, Iterable, Mapping
 
 import requests
 
+import mock_mode
 from resume_parser import Position, ResumeAnalysis, build_analysis, parse_month, parse_resume
 from search_skills import MAX_PROFICIENCY, MIN_PROFICIENCY
 from skill_catalog import CATEGORIES, Vocabulary
@@ -169,6 +170,10 @@ def ai_config(env: Mapping[str, str] | None = None) -> AiConfig:
             f"{PROVIDER_ENV_VAR}={chosen!r} isn't a provider; use "
             f"{' or '.join(API_KEY_ENV_VARS)}."
         )
+    if mock_mode.enabled(env):
+        # The stand-in model (mock_mode.MockAiSession) needs no key, and a
+        # real key isn't used.
+        return AiConfig(chosen or next(iter(API_KEY_ENV_VARS)), mock_mode.MOCK_AI_MODEL)
     provider = chosen or next((p for p in API_KEY_ENV_VARS if keys[p]), "")
     if not provider or not keys[provider]:
         wanted = API_KEY_ENV_VARS[provider] if provider else " or ".join(API_KEY_ENV_VARS.values())
@@ -364,6 +369,8 @@ def read_resume_with_ai(
     now = now or datetime.now(timezone.utc)
     config = config or ai_config()
     your_skills = list(your_skills)
+    if session is None and mock_mode.enabled():
+        session = mock_mode.MockAiSession(text, your_skills, now)
     answer = _ASK[config.provider](config, build_prompt(text, your_skills, now), session or requests)
     if not isinstance(answer, dict) or not isinstance(answer.get("positions"), list) \
             or not isinstance(answer.get("skills"), list):

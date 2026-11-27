@@ -23,6 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse as parseDotenv } from "dotenv";
+import { isMockMode, mockDbPath, mockSeedPath } from "./mock";
 
 export const BACKEND_SELECTOR_ENV_VAR = "IG_STATE_BACKEND";
 export const LOCAL_DB_PATH_ENV_VAR = "IG_LOCAL_DB_PATH";
@@ -57,9 +58,14 @@ export interface CollectionNames {
 
 export interface LocalStoreConfig {
   backend: "local";
-  /** Absolute path to local_firestore.json. */
+  /** Absolute path to local_firestore.json (in mock mode, the mock database). */
   path: string;
   collections: CollectionNames;
+  /**
+   * Mock mode (see mock.ts): `path` is a working copy of this file, made
+   * whenever it's missing.
+   */
+  seedPath?: string;
 }
 
 export interface FirestoreStoreConfig {
@@ -113,8 +119,16 @@ export function localDbPath(env: Env = process.env, cwd: string = process.cwd())
   return path.join(backendDir(env, cwd), LOCAL_DB_FILENAME);
 }
 
-/** Resolve the store configuration from environment variables. */
+/**
+ * Resolve the store configuration from environment variables. In mock mode
+ * (`IG_MOCK_MODE`) it's always the mock database, whatever `IG_STATE_BACKEND`
+ * says, like `get_job_store` in backend/job_store.py.
+ */
 export function resolveStoreConfig(env: Env = process.env, cwd: string = process.cwd()): StoreConfig {
+  if (isMockMode(env)) {
+    const dir = backendDir(env, cwd);
+    return { backend: "local", path: mockDbPath(dir, env), seedPath: mockSeedPath(dir), collections: collectionNames(env) };
+  }
   let backend = (env[BACKEND_SELECTOR_ENV_VAR] ?? "auto").trim().toLowerCase() || "auto";
   if (backend === "auto") {
     backend = firebaseConfigured(env) ? "firestore" : "local";

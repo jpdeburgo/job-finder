@@ -77,7 +77,7 @@ export function SkillsEditor({ initialSettings, store }: Props) {
   const coreSkills = sortSkillNames(draft.skills.filter((name) => core.has(name)), sort, sortStars);
   const otherSkills = sortSkillNames(draft.skills.filter((name) => !core.has(name)), sort, sortStars);
   const starsPending = sort === "proficiency" && draft.skills.some((name) => sortStars[name] !== draft.proficiency[name]);
-  const where = store.emulator ? "the Firestore emulator" : STORE_LABEL[store.backend];
+  const where = store.mock ? "the mock data" : store.emulator ? "the Firestore emulator" : STORE_LABEL[store.backend];
 
   const edit = (next: SearchSkills) => {
     setDraft(next);

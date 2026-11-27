@@ -60,7 +60,13 @@ describe("POST /api/runs", () => {
       url: "http://api.test:8000/runs",
       method: "POST",
       body: '{"sites":["accenture"],"include_unmarked":true}',
-      headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: "Bearer s3cret" },
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: "Bearer s3cret",
+        // So the API refuses to act if it's in mock mode and the dashboard isn't (or the other way round).
+        "X-Job-Finder-Mode": "live",
+      },
     });
   });
 

@@ -1,13 +1,20 @@
 Description:
-I want to add more job boards to the platform. I have done some research and added ./new_job_boards.py. It has a bunch of new job boards from a myriad of resources. I want to add those job boards to the platform
+I want to create a mock mode. I have already supplied some mock data. You can see based on the files with "mock_" prefix. The purpose of the mock mode is to simulate the actual live mode locally without internet. It is for testing purposes. It should operate the same as the live mode
 
-Completeion:
+Completion:
 Run these commands in two different terminals:
-cd backend/ && pipenv install && pipenv run python job_search.py --local && pipenv run uvicorn api:app --reload 
+cd backend  && IG_MOCK_MODE=1 pipenv run uvicorn api:app --reload
+cd frontend && npm run dev -- --mock        # or: npm run dev:mock
 
-cd frontend/ && npm install && npm run dev
 
-The most if not all of the job boards in ./new_job_boards.py are available in the platform. They should show up in ./backend/local_firestore.py
+The platform should work as normal in the "mock" mode. You should not see any errors or anything out of the ordinary. You should be able to see a mock result for every board type. The skills and resume pages match those in the backend/local_firestore.json. (Search for "John Smith" to find it). Try doing a search, adding a skill, updating applications, changing the job status, and applying filters. Updates should stick after refreshes too
+
+Stop both terminals. In the frontend terminal run 
+npm run test:e2e
 
 Next Prompts:
-If the period is not stated, you can assume that is the annual salary
+Next, let's simulate a broken board. I would like to see a mock for when the board fails. I want to see examples of 500 and 404 errors or timeouts. I want to simulate and test how the board works when error handling. I want the mock to be able to simulate it and for it to still work overall.
+
+Do you think the mock flag and mock mode are worthwhile? Or is it useless? 
+
+I am mostly adding it for e2e tests, unit tests, and so I can use it in the sandbox easier. The e2e tests did not workout, but that I know that e2e tests are very fragile, so that is likely something I will have to work on on my own time

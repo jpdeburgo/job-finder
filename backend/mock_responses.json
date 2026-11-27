@@ -1,0 +1,723 @@
+{
+  "_about": [
+    "Made-up API responses for running job-finder with no network (mock mode).",
+    "None of these jobs are real. Companies on the aggregator boards (Acme Analytics, Initech, Hooli, ...) are fictional; listings under real board names (Accenture, GitLab, Supabase) are invented too.",
+    "Each populated board has jobs that should match the mock resume's skills and one that the search should filter out (on-site, hybrid, outside the US, stale, or an unfamiliar stack), so the filters get exercised."
+  ],
+  "_how_to_match": [
+    "For each request, use the first entry whose method matches and whose url_pattern (a regular expression) matches the whole URL without its query string.",
+    "Query parameters and request bodies are ignored, so every search term gets the same results.",
+    "Entries are ordered most specific first; later wildcard entries return an empty board for every other company of that type.",
+    "A request no entry matches should get a 404.",
+    "An entry has either 'json' (a JSON response) or 'body' (text, with 'content_type')."
+  ],
+  "_dates": [
+    "Dates are written as {{days_ago:N|format}} so the jobs never go stale. Replace each one with the time N days before now (UTC) when loading the file.",
+    "Formats: iso (2026-11-13T15:04:05+00:00), date (2026-11-13), epoch (seconds, as a JSON number), epoch_ms (milliseconds, as a JSON number), datetime (2026-11-13 15:04:05), rfc822 (Fri, 13 Nov 2026 15:04:05 +0000).",
+    "When a placeholder is a whole JSON string value with format epoch or epoch_ms, replace the string with a number. Inside text bodies, replace it in place."
+  ],
+  "responses": [
+    {
+      "name": "Insight Global search",
+      "method": "GET",
+      "url_pattern": "https://insightglobal\\.com/all/jobs",
+      "json": {
+        "jobs": [
+          {
+            "requisitionId": "900101",
+            "jobTitle": "Senior Python Developer",
+            "workAddress": {
+              "locality": "Dallas",
+              "administrativeArea": "TX"
+            },
+            "payRate": {
+              "min": 70,
+              "max": 85
+            },
+            "workRemote": true,
+            "jobType": "Contract",
+            "postedDate": "{{days_ago:1|iso}}"
+          },
+          {
+            "requisitionId": "900102",
+            "jobTitle": "Full Stack Engineer",
+            "workAddress": {
+              "locality": "Austin",
+              "administrativeArea": "TX"
+            },
+            "payRate": {
+              "min": 60,
+              "max": 75
+            },
+            "workRemote": true,
+            "jobType": "Contract To Perm",
+            "postedDate": "{{days_ago:3|iso}}"
+          },
+          {
+            "requisitionId": "900103",
+            "jobTitle": "Software Engineer",
+            "workAddress": {
+              "locality": "Irving",
+              "administrativeArea": "TX"
+            },
+            "payRate": {
+              "min": 55,
+              "max": 65
+            },
+            "workRemote": true,
+            "jobType": "Contract",
+            "postedDate": "{{days_ago:2|iso}}"
+          }
+        ],
+        "pageMetadata": {
+          "totalPages": 1,
+          "totalElements": 3
+        }
+      }
+    },
+    {
+      "name": "Insight Global details 900101",
+      "method": "GET",
+      "url_pattern": "https://insightglobal\\.com/all/jobs/900101/details",
+      "json": {
+        "requisitionId": "900101",
+        "description": "<p>Our client is looking for a Senior Python Developer to join a fully remote team.</p><p>You will build REST APIs with Python and FastAPI, write SQL against PostgreSQL, and deploy with Docker and GitHub Actions.</p><p>Requirements: 5+ years of Python, experience with AWS, and test-driven development (TDD).</p>"
+      }
+    },
+    {
+      "name": "Insight Global job page 900101",
+      "method": "GET",
+      "url_pattern": "https://insightglobal\\.com/jobs/900101",
+      "content_type": "text/html",
+      "body": "<html><body><h1>Senior Python Developer</h1><p>Our client is looking for a Senior Python Developer to join a fully remote team.</p><p>You will build REST APIs with Python and FastAPI, write SQL against PostgreSQL, and deploy with Docker and GitHub Actions.</p><p>Requirements: 5+ years of Python, experience with AWS, and test-driven development (TDD).</p><h2>Similar jobs</h2><p>Data Analyst</p></body></html>"
+    },
+    {
+      "name": "Insight Global details 900102",
+      "method": "GET",
+      "url_pattern": "https://insightglobal\\.com/all/jobs/900102/details",
+      "json": {
+        "requisitionId": "900102",
+        "description": "<p>Remote contract-to-hire role building internal tools.</p><p>Frontend in React and TypeScript, backend in Node.js with GraphQL.</p><p>3+ years of JavaScript experience required. Next.js is a plus.</p>"
+      }
+    },
+    {
+      "name": "Insight Global job page 900102",
+      "method": "GET",
+      "url_pattern": "https://insightglobal\\.com/jobs/900102",
+      "content_type": "text/html",
+      "body": "<html><body><h1>Full Stack Engineer</h1><p>Remote contract-to-hire role building internal tools.</p><p>Frontend in React and TypeScript, backend in Node.js with GraphQL.</p><p>3+ years of JavaScript experience required. Next.js is a plus.</p><h2>Similar jobs</h2><p>Data Analyst</p></body></html>"
+    },
+    {
+      "name": "Insight Global details 900103",
+      "method": "GET",
+      "url_pattern": "https://insightglobal\\.com/all/jobs/900103/details",
+      "json": {
+        "requisitionId": "900103",
+        "description": "<p>This position is On-Site 5 days a week in Irving, TX.</p><p>Work on Python and React applications with a SQL Server backend.</p>"
+      }
+    },
+    {
+      "name": "Insight Global job page 900103",
+      "method": "GET",
+      "url_pattern": "https://insightglobal\\.com/jobs/900103",
+      "content_type": "text/html",
+      "body": "<html><body><h1>Software Engineer</h1><p>This position is On-Site 5 days a week in Irving, TX.</p><p>Work on Python and React applications with a SQL Server backend.</p><h2>Similar jobs</h2><p>Data Analyst</p></body></html>"
+    },
+    {
+      "name": "Workday search (Accenture)",
+      "method": "POST",
+      "url_pattern": "https://accenture\\.wd103\\.myworkdayjobs\\.com/wday/cxs/accenture/AccentureCareers/jobs",
+      "json": {
+        "total": 3,
+        "jobPostings": [
+          {
+            "title": "Senior Python Engineer",
+            "externalPath": "/job/Remote-USA/Senior-Python-Engineer_R00900001",
+            "locationsText": "Remote, USA",
+            "remoteType": "Fully Remote",
+            "postedOn": "Posted 2 Days Ago",
+            "timeType": "Full time"
+          },
+          {
+            "title": "React Developer",
+            "externalPath": "/job/Remote-USA/React-Developer_R00900002",
+            "locationsText": "Remote, USA",
+            "remoteType": "Fully Remote",
+            "postedOn": "Posted Yesterday",
+            "timeType": "Full time"
+          },
+          {
+            "title": "Full Stack Developer",
+            "externalPath": "/job/Dallas-TX/Full-Stack-Developer_R00900003",
+            "locationsText": "Dallas, TX",
+            "remoteType": "Hybrid",
+            "postedOn": "Posted 3 Days Ago",
+            "timeType": "Full time"
+          }
+        ],
+        "facets": [
+          {
+            "facetParameter": "locationCountry",
+            "descriptor": "Country",
+            "values": [
+              {
+                "descriptor": "United States of America",
+                "id": "mock-us-country-id",
+                "count": 2
+              },
+              {
+                "descriptor": "India",
+                "id": "mock-in-country-id",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Workday details R00900001",
+      "method": "GET",
+      "url_pattern": "https://accenture\\.wd103\\.myworkdayjobs\\.com/wday/cxs/accenture/AccentureCareers/job/Remote-USA/Senior-Python-Engineer_R00900001",
+      "json": {
+        "jobPostingInfo": {
+          "title": "Senior Python Engineer",
+          "jobDescription": "<p>Join our cloud engineering practice as a remote Senior Python Engineer.</p><p>Build data services in Python, deploy to Azure and AWS with Terraform and Kubernetes.</p><p>4+ years of experience with REST API design and SQL.</p>",
+          "location": "Remote, USA",
+          "remoteType": "Fully Remote",
+          "timeType": "Full time",
+          "startDate": "{{days_ago:2|date}}",
+          "externalUrl": "https://accenture.wd103.myworkdayjobs.com/AccentureCareers/job/Remote-USA/Senior-Python-Engineer_R00900001"
+        }
+      }
+    },
+    {
+      "name": "Workday details R00900002",
+      "method": "GET",
+      "url_pattern": "https://accenture\\.wd103\\.myworkdayjobs\\.com/wday/cxs/accenture/AccentureCareers/job/Remote-USA/React-Developer_R00900002",
+      "json": {
+        "jobPostingInfo": {
+          "title": "React Developer",
+          "jobDescription": "<p>Build client-facing web apps with React, TypeScript, and Next.js.</p><p>Work with Node.js APIs and GitHub Actions pipelines. 3+ years of React experience.</p>",
+          "location": "Remote, USA",
+          "remoteType": "Fully Remote",
+          "timeType": "Full time",
+          "startDate": "{{days_ago:2|date}}",
+          "externalUrl": "https://accenture.wd103.myworkdayjobs.com/AccentureCareers/job/Remote-USA/React-Developer_R00900002"
+        }
+      }
+    },
+    {
+      "name": "Workday details R00900003",
+      "method": "GET",
+      "url_pattern": "https://accenture\\.wd103\\.myworkdayjobs\\.com/wday/cxs/accenture/AccentureCareers/job/Dallas-TX/Full-Stack-Developer_R00900003",
+      "json": {
+        "jobPostingInfo": {
+          "title": "Full Stack Developer",
+          "jobDescription": "<p>Hybrid role, 3 days a week in the Dallas office. React, Java, and Spring Boot.</p>",
+          "location": "Dallas, TX",
+          "remoteType": "Hybrid",
+          "timeType": "Full time",
+          "startDate": "{{days_ago:2|date}}",
+          "externalUrl": "https://accenture.wd103.myworkdayjobs.com/AccentureCareers/job/Dallas-TX/Full-Stack-Developer_R00900003"
+        }
+      }
+    },
+    {
+      "name": "Workday search (every other board: no jobs)",
+      "method": "POST",
+      "url_pattern": "https://[^/]+\\.myworkdayjobs\\.com/wday/cxs/[^/]+/[^/]+/jobs",
+      "json": {
+        "total": 0,
+        "jobPostings": [],
+        "facets": [
+          {
+            "facetParameter": "locationCountry",
+            "descriptor": "Country",
+            "values": [
+              {
+                "descriptor": "United States of America",
+                "id": "mock-us-country-id",
+                "count": 2
+              },
+              {
+                "descriptor": "India",
+                "id": "mock-in-country-id",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Greenhouse board (GitLab)",
+      "method": "GET",
+      "url_pattern": "https://boards-api\\.greenhouse\\.io/v1/boards/gitlab/jobs",
+      "json": {
+        "jobs": [
+          {
+            "id": 7000001,
+            "title": "Senior Software Engineer, Backend (Python)",
+            "location": {
+              "name": "Remote, US"
+            },
+            "metadata": [
+              {
+                "name": "Workplace Type",
+                "value": "Remote"
+              }
+            ],
+            "first_published": "{{days_ago:4|iso}}",
+            "updated_at": "{{days_ago:1|iso}}",
+            "absolute_url": "https://boards.greenhouse.io/gitlab/jobs/7000001",
+            "content": "&lt;p&gt;We are an all-remote company hiring a Senior Backend Engineer.&lt;/p&gt;&lt;p&gt;You will work in Python and Go on our REST API, with PostgreSQL and Kubernetes.&lt;/p&gt;&lt;p&gt;5+ years of backend experience and strong SQL skills.&lt;/p&gt;"
+          },
+          {
+            "id": 7000002,
+            "title": "Software Engineer, Frontend",
+            "location": {
+              "name": "Remote"
+            },
+            "metadata": [],
+            "first_published": "{{days_ago:6|iso}}",
+            "updated_at": "{{days_ago:2|iso}}",
+            "absolute_url": "https://boards.greenhouse.io/gitlab/jobs/7000002",
+            "content": "&lt;p&gt;Remote role on our web app team.&lt;/p&gt;&lt;p&gt;Vue.js and TypeScript on the frontend, with GraphQL APIs. JavaScript, HTML and CSS expert.&lt;/p&gt;"
+          },
+          {
+            "id": 7000003,
+            "title": "Software Engineer, Platform",
+            "location": {
+              "name": "Berlin, Germany"
+            },
+            "metadata": [
+              {
+                "name": "Workplace Type",
+                "value": "Remote"
+              }
+            ],
+            "first_published": "{{days_ago:3|iso}}",
+            "updated_at": "{{days_ago:3|iso}}",
+            "absolute_url": "https://boards.greenhouse.io/gitlab/jobs/7000003",
+            "content": "&lt;p&gt;Remote within Germany only. Python, Kubernetes, and Terraform.&lt;/p&gt;"
+          }
+        ],
+        "meta": {
+          "total": 3
+        }
+      }
+    },
+    {
+      "name": "Greenhouse board (every other board: no jobs)",
+      "method": "GET",
+      "url_pattern": "https://boards-api\\.greenhouse\\.io/v1/boards/[^/]+/jobs",
+      "json": {
+        "jobs": [],
+        "meta": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "name": "Lever board (any company)",
+      "method": "GET",
+      "url_pattern": "https://api(?:\\.eu)?\\.lever\\.co/v0/postings/[^/]+",
+      "json": [
+        {
+          "id": "a1b2c3d4-0001",
+          "text": "Software Engineer, Full Stack",
+          "hostedUrl": "https://jobs.lever.co/example/a1b2c3d4-0001",
+          "createdAt": "{{days_ago:2|epoch_ms}}",
+          "workplaceType": "remote",
+          "categories": {
+            "location": "Remote - United States",
+            "commitment": "Full-time",
+            "team": "Engineering"
+          },
+          "salaryRange": {
+            "min": 140000,
+            "max": 175000,
+            "currency": "USD",
+            "interval": "per-year-salary"
+          },
+          "descriptionPlain": "Build our product end to end with React, TypeScript, Node.js, and PostgreSQL.",
+          "lists": [
+            {
+              "text": "Requirements",
+              "content": "<li>4+ years building web apps</li><li>GraphQL experience</li>"
+            }
+          ],
+          "additionalPlain": "This role is fully remote within the US."
+        }
+      ]
+    },
+    {
+      "name": "Ashby board (Supabase)",
+      "method": "GET",
+      "url_pattern": "https://api\\.ashbyhq\\.com/posting-api/job-board/supabase",
+      "json": {
+        "apiVersion": "1",
+        "jobs": [
+          {
+            "id": "mock-ashby-0001",
+            "title": "Software Engineer, Product (TypeScript)",
+            "department": "Engineering",
+            "team": "Engineering",
+            "employmentType": "FullTime",
+            "location": "Remote (US)",
+            "secondaryLocations": [],
+            "publishedAt": "{{days_ago:2|iso}}",
+            "isListed": true,
+            "isRemote": true,
+            "workplaceType": "Remote",
+            "address": {
+              "postalAddress": {
+                "addressCountry": "United States"
+              }
+            },
+            "jobUrl": "https://jobs.ashbyhq.com/supabase/mock-ashby-0001",
+            "applyUrl": "https://jobs.ashbyhq.com/supabase/mock-ashby-0001/application",
+            "descriptionHtml": "<p>Ship features across our dashboard in React, Next.js and TypeScript.</p><p>Our API is Node.js and PostgreSQL. 3+ years of experience.</p>",
+            "compensation": {
+              "summaryComponents": [
+                {
+                  "compensationType": "Salary",
+                  "interval": "1 YEAR",
+                  "currencyCode": "USD",
+                  "minValue": 150000,
+                  "maxValue": 190000
+                }
+              ]
+            }
+          },
+          {
+            "id": "mock-ashby-0002",
+            "title": "Python Developer (Part-Time)",
+            "department": "Engineering",
+            "team": "Engineering",
+            "employmentType": "PartTime",
+            "location": "Remote (US)",
+            "secondaryLocations": [],
+            "publishedAt": "{{days_ago:5|iso}}",
+            "isListed": true,
+            "isRemote": true,
+            "workplaceType": "Remote",
+            "address": {
+              "postalAddress": {
+                "addressCountry": "United States"
+              }
+            },
+            "jobUrl": "https://jobs.ashbyhq.com/supabase/mock-ashby-0002",
+            "applyUrl": "https://jobs.ashbyhq.com/supabase/mock-ashby-0002/application",
+            "descriptionHtml": "<p>Part-time role maintaining our Python and JavaScript client libraries.</p><p>GitHub Actions, testing, and docs. 20 hours a week.</p>",
+            "compensation": {
+              "summaryComponents": [
+                {
+                  "compensationType": "Salary",
+                  "interval": "1 HOUR",
+                  "currencyCode": "USD",
+                  "minValue": 60,
+                  "maxValue": 80
+                }
+              ]
+            }
+          },
+          {
+            "id": "mock-ashby-0003",
+            "title": "Backend Engineer",
+            "department": "Engineering",
+            "team": "Engineering",
+            "employmentType": "FullTime",
+            "location": "San Francisco, CA",
+            "secondaryLocations": [],
+            "publishedAt": "{{days_ago:1|iso}}",
+            "isListed": true,
+            "isRemote": false,
+            "workplaceType": "OnSite",
+            "address": {
+              "postalAddress": {
+                "addressCountry": "United States"
+              }
+            },
+            "jobUrl": "https://jobs.ashbyhq.com/supabase/mock-ashby-0003",
+            "applyUrl": "https://jobs.ashbyhq.com/supabase/mock-ashby-0003/application",
+            "descriptionHtml": "<p>In office in San Francisco. Go, Python, and PostgreSQL.</p>",
+            "compensation": {
+              "summaryComponents": [
+                {
+                  "compensationType": "Salary",
+                  "interval": "1 YEAR",
+                  "currencyCode": "USD",
+                  "minValue": 170000,
+                  "maxValue": 210000
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ashby board (every other board: no jobs)",
+      "method": "GET",
+      "url_pattern": "https://api\\.ashbyhq\\.com/posting-api/job-board/[^/]+",
+      "json": {
+        "apiVersion": "1",
+        "jobs": []
+      }
+    },
+    {
+      "name": "Himalayas search (every term and filter)",
+      "method": "GET",
+      "url_pattern": "https://himalayas\\.app/jobs/api/search",
+      "json": {
+        "offset": 0,
+        "limit": 20,
+        "totalCount": 3,
+        "jobs": [
+          {
+            "title": "Senior Full Stack Engineer",
+            "excerpt": "<p>Fully remote. React and TypeScript frontend, Python and FastAPI backend, Post",
+            "companyName": "Acme Analytics",
+            "companySlug": "acme-analytics",
+            "employmentType": "Full Time",
+            "minSalary": 140000,
+            "maxSalary": 175000,
+            "currency": "USD",
+            "seniority": [
+              "Senior"
+            ],
+            "locationRestrictions": [
+              "United States"
+            ],
+            "timezoneRestrictions": [
+              -5,
+              -6,
+              -7,
+              -8
+            ],
+            "categories": [
+              "Software-Engineer"
+            ],
+            "description": "<p>Fully remote. React and TypeScript frontend, Python and FastAPI backend, PostgreSQL, and AWS. 5+ years of experience.</p>",
+            "pubDate": "{{days_ago:1|epoch}}",
+            "applicationLink": "https://himalayas.app/companies/acme-analytics/jobs/senior-full-stack-engineer",
+            "guid": "https://himalayas.app/companies/acme-analytics/jobs/senior-full-stack-engineer"
+          },
+          {
+            "title": "React Native Developer",
+            "excerpt": "<p>Part-time contract building our mobile app with React Native and Firebase. Ja",
+            "companyName": "Globex Labs",
+            "companySlug": "globex-labs",
+            "employmentType": "Part Time",
+            "minSalary": 55,
+            "maxSalary": 75,
+            "currency": "USD",
+            "seniority": [
+              "Senior"
+            ],
+            "locationRestrictions": [
+              "United States"
+            ],
+            "timezoneRestrictions": [
+              -5,
+              -6,
+              -7,
+              -8
+            ],
+            "categories": [
+              "Software-Engineer"
+            ],
+            "description": "<p>Part-time contract building our mobile app with React Native and Firebase. JavaScript and TypeScript.</p>",
+            "pubDate": "{{days_ago:3|epoch}}",
+            "applicationLink": "https://himalayas.app/companies/globex-labs/jobs/react-native-developer",
+            "guid": "https://himalayas.app/companies/globex-labs/jobs/react-native-developer"
+          },
+          {
+            "title": "Backend Engineer",
+            "excerpt": "<p>Python and Django. Remote within the EU only.</p>",
+            "companyName": "Nordwind GmbH",
+            "companySlug": "nordwind-gmbh",
+            "employmentType": "Full Time",
+            "minSalary": null,
+            "maxSalary": null,
+            "currency": "USD",
+            "seniority": [
+              "Senior"
+            ],
+            "locationRestrictions": [
+              "Germany",
+              "Netherlands"
+            ],
+            "timezoneRestrictions": [
+              -5,
+              -6,
+              -7,
+              -8
+            ],
+            "categories": [
+              "Software-Engineer"
+            ],
+            "description": "<p>Python and Django. Remote within the EU only.</p>",
+            "pubDate": "{{days_ago:2|epoch}}",
+            "applicationLink": "https://himalayas.app/companies/nordwind-gmbh/jobs/backend-engineer-eu",
+            "guid": "https://himalayas.app/companies/nordwind-gmbh/jobs/backend-engineer-eu"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Remote OK",
+      "method": "GET",
+      "url_pattern": "https://remoteok\\.com/api",
+      "json": [
+        {
+          "last_updated": "{{days_ago:0|epoch}}",
+          "legal": "Mock data for job-finder. Not from Remote OK."
+        },
+        {
+          "slug": "remote-senior-python-developer-initech-8001",
+          "id": "8001",
+          "epoch": "{{days_ago:1|epoch}}",
+          "date": "{{days_ago:1|iso}}",
+          "company": "Initech",
+          "position": "Senior Python Developer",
+          "tags": [
+            "python",
+            "fastapi",
+            "aws",
+            "sql"
+          ],
+          "description": "<p>Remote US team building billing APIs in Python and FastAPI on AWS. Strong SQL and Docker. 5+ years of experience.</p>",
+          "location": "United States",
+          "salary_min": 130000,
+          "salary_max": 165000,
+          "url": "https://remoteok.com/remote-jobs/remote-senior-python-developer-initech-8001",
+          "apply_url": "https://initech.example/careers/8001"
+        },
+        {
+          "slug": "remote-react-engineer-hooli-8002",
+          "id": "8002",
+          "epoch": "{{days_ago:4|epoch}}",
+          "date": "{{days_ago:4|iso}}",
+          "company": "Hooli",
+          "position": "React Engineer",
+          "tags": [
+            "react",
+            "typescript",
+            "graphql",
+            "node.js"
+          ],
+          "description": "<p>Build our customer portal in React and TypeScript with GraphQL and Node.js.</p>",
+          "location": "Worldwide",
+          "salary_min": 110000,
+          "salary_max": 140000,
+          "url": "https://remoteok.com/remote-jobs/remote-react-engineer-hooli-8002",
+          "apply_url": "https://hooli.example/jobs/8002"
+        },
+        {
+          "slug": "remote-software-engineer-oldco-8003",
+          "id": "8003",
+          "epoch": "{{days_ago:60|epoch}}",
+          "date": "{{days_ago:60|iso}}",
+          "company": "OldCo",
+          "position": "Software Engineer",
+          "tags": [
+            "python",
+            "react"
+          ],
+          "description": "<p>Python and React. Posted two months ago.</p>",
+          "location": "United States",
+          "url": "https://remoteok.com/remote-jobs/remote-software-engineer-oldco-8003"
+        }
+      ]
+    },
+    {
+      "name": "Jobicy",
+      "method": "GET",
+      "url_pattern": "https://jobicy\\.com/api/v2/remote-jobs",
+      "json": {
+        "apiVersion": "2",
+        "documentationUrl": "https://jobicy.com/jobs-rss-feed",
+        "friendlyNotice": "Mock data for job-finder. Not from Jobicy.",
+        "jobCount": 3,
+        "jobs": [
+          {
+            "id": 990001,
+            "url": "https://jobicy.com/jobs/990001-backend-developer-python",
+            "jobSlug": "990001-backend-developer-python",
+            "jobTitle": "Backend Developer (Python &amp; Node.js)",
+            "companyName": "Stark Data",
+            "jobIndustry": [
+              "Programming"
+            ],
+            "jobType": [
+              "full-time"
+            ],
+            "jobGeo": "USA",
+            "jobLevel": "Senior",
+            "jobExcerpt": "Python and Node.js services.",
+            "jobDescription": "<p>Remote across the USA. Python and Node.js microservices, REST APIs, PostgreSQL, Docker. 4+ years of experience.</p>",
+            "pubDate": "{{days_ago:2|datetime}}",
+            "annualSalaryMin": "120000",
+            "annualSalaryMax": "150000",
+            "salaryCurrency": "USD"
+          },
+          {
+            "id": 990002,
+            "url": "https://jobicy.com/jobs/990002-part-time-frontend-developer",
+            "jobSlug": "990002-part-time-frontend-developer",
+            "jobTitle": "Part-Time Frontend Developer",
+            "companyName": "Wayne Digital",
+            "jobIndustry": [
+              "Programming"
+            ],
+            "jobType": [
+              "part-time"
+            ],
+            "jobGeo": "USA",
+            "jobLevel": "Midweight",
+            "jobExcerpt": "React, HTML and CSS.",
+            "jobDescription": "<p>Part-time, 20 hours a week. React, JavaScript, HTML and CSS for our marketing sites. Next.js experience preferred.</p>",
+            "pubDate": "{{days_ago:5|datetime}}",
+            "salaryCurrency": "USD"
+          },
+          {
+            "id": 990003,
+            "url": "https://jobicy.com/jobs/990003-senior-ios-engineer",
+            "jobSlug": "990003-senior-ios-engineer",
+            "jobTitle": "Senior iOS Engineer",
+            "companyName": "Umbrella Apps",
+            "jobIndustry": [
+              "Programming"
+            ],
+            "jobType": [
+              "full-time"
+            ],
+            "jobGeo": "USA",
+            "jobLevel": "Senior",
+            "jobExcerpt": "Swift and SwiftUI.",
+            "jobDescription": "<p>Swift, SwiftUI, and Objective-C. 6+ years of iOS experience.</p>",
+            "pubDate": "{{days_ago:1|datetime}}",
+            "salaryCurrency": "USD"
+          }
+        ]
+      }
+    },
+    {
+      "name": "We Work Remotely (programming feed)",
+      "method": "GET",
+      "url_pattern": "https://weworkremotely\\.com/categories/remote-programming-jobs\\.rss",
+      "content_type": "application/rss+xml",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\">\n<channel><title>We Work Remotely (mock)</title><link>https://weworkremotely.com</link><description>Mock data for job-finder. Not from We Work Remotely.</description>\n<item><title>Pied Piper: Senior Full Stack Engineer</title><region>USA Only</region><category>Programming</category><type>Full-Time</type><description>&lt;p&gt;&lt;strong&gt;Headquarters:&lt;/strong&gt; Palo Alto, CA&lt;/p&gt;&lt;p&gt;Fully remote. React, TypeScript, Node.js and PostgreSQL. 5+ years building web apps.&lt;/p&gt;</description><pubDate>{{days_ago:1|rfc822}}</pubDate><guid>https://weworkremotely.com/remote-jobs/pied-piper-senior-full-stack-engineer</guid><link>https://weworkremotely.com/remote-jobs/pied-piper-senior-full-stack-engineer</link></item>\n<item><title>Vandelay Industries: Python Developer</title><region>Anywhere in the World</region><category>Programming</category><type>Contract</type><description>&lt;p&gt;&lt;strong&gt;Headquarters:&lt;/strong&gt; New York, NY&lt;/p&gt;&lt;p&gt;Contract work on data pipelines in Python with SQL, Docker, and AWS.&lt;/p&gt;</description><pubDate>{{days_ago:3|rfc822}}</pubDate><guid>https://weworkremotely.com/remote-jobs/vandelay-industries-python-developer</guid><link>https://weworkremotely.com/remote-jobs/vandelay-industries-python-developer</link></item>\n<item><title>Kaiser Systems: Backend Engineer</title><region>Europe Only</region><category>Programming</category><type>Full-Time</type><description>&lt;p&gt;Python and Kubernetes. Must live in Europe.&lt;/p&gt;</description><pubDate>{{days_ago:2|rfc822}}</pubDate><guid>https://weworkremotely.com/remote-jobs/kaiser-systems-backend-engineer</guid><link>https://weworkremotely.com/remote-jobs/kaiser-systems-backend-engineer</link></item>\n</channel></rss>"
+    },
+    {
+      "name": "We Work Remotely (every other feed: no jobs)",
+      "method": "GET",
+      "url_pattern": "https://weworkremotely\\.com/.+\\.rss",
+      "content_type": "application/rss+xml",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\">\n<channel><title>We Work Remotely (mock)</title><link>https://weworkremotely.com</link><description>Mock data for job-finder. Not from We Work Remotely.</description>\n</channel></rss>"
+    }
+  ]
+}

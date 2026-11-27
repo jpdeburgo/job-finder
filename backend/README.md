@@ -483,6 +483,10 @@ sees them again.
 
 ## Install and run
 
+`../setup.sh` (`../setup.ps1` on Windows) installs Python 3.11+ and pipenv
+if they're missing, then runs `pipenv install --dev` here; see
+[Setup](../README.md#setup). By hand:
+
 ```bash
 cd backend
 pipenv install --dev
@@ -495,6 +499,7 @@ pipenv run python job_search.py --include-unmarked    # also keep jobs whose rem
 pipenv run python job_search.py --list-sites          # what's configured and how each is read
 pipenv run python job_search.py --reassess            # re-score saved jobs against your skills (no search, no email)
 pipenv run uvicorn api:app --reload                   # let the dashboard's Run search button start runs (see below)
+IG_MOCK_MODE=1 pipenv run python job_search.py        # offline, on mock data (see Mock mode)
 ```
 
 `--site` takes a site name (`accenture`, `"insight global"`), a board kind
@@ -656,6 +661,54 @@ Things to know:
   `token.json` doesn't, the first run opens a consent page in a browser *on
   the machine running the API*, and waits there. Do that first sign-in with
   `pipenv run python job_search.py` instead.
+
+## Mock mode (offline testing)
+
+Set `IG_MOCK_MODE=1` to run everything offline against mock data: the
+search, the API, `jobs_cli.py`, and `resume.py`. It all runs exactly as in
+live mode (the same searches, filters, scoring, saving, digest, and resume
+reading). Only the four things that reach outside your machine are replaced
+(`mock_mode.py`):
+
+| Live | Mock mode |
+| --- | --- |
+| The job boards | Answers from `mock_responses.json` (or the file in `IG_MOCK_RESPONSES`), with `{{days_ago:N\|format}}` dates filled in relative to now. A request nothing in the file matches gets a 404, like a closed posting. No throttling. |
+| Firestore / `local_firestore.json` | `mock_state/firestore.json`, a copy of `mock_firestore.json` made the first time it's needed. `IG_STATE_BACKEND`, the Firebase variables, `IG_LOCAL_DB_PATH`, and `--local` all use it too, so a test run never touches your real jobs. |
+| Gmail | The digest is built and "sent" as usual, but saved to `mock_state/outbox/<id>.eml` and `<id>.html` with a `mock-...` message ID. No Gmail credentials needed; it goes to `IG_EMAIL_TO`, or `you@example.com` when that isn't set. The dashboard's **Digest email** link opens it. |
+| Claude / OpenAI | A stand-in model answers in the provider's own format, with the parser's reading of the resume, so the rest of `resume_ai.py` runs as usual. No API key needed (a real one isn't used). Readings say model `mock`. |
+
+```bash
+IG_MOCK_MODE=1 pipenv run python job_search.py               # a whole search, offline
+IG_MOCK_MODE=1 pipenv run uvicorn api:app --reload           # for the dashboard: npm run dev -- --mock
+IG_MOCK_MODE=1 IG_MOCK_RESPONSES=mock_responses_real.json pipenv run python job_search.py   # recorded real boards
+IG_MOCK_MODE=1 pipenv run python jobs_cli.py list
+```
+
+`IG_MOCK_MODE` takes `1`, `true`, `yes`, or `on`, from the shell or
+`backend/.env` (the dashboard reads that file too).
+
+- **Two mock data sets.** `mock_responses.json` is made up: each board has
+  jobs that match the mock resume's skills plus one the filters should drop
+  (on-site, hybrid, outside the US, stale, or an unfamiliar stack).
+  `mock_responses_real.json` holds real postings from one board of each kind,
+  recorded by `record_mock_responses.py` (run it on a machine with internet;
+  it refuses to run in mock mode). Every other board gets an empty answer.
+- **Starting over.** `mock_firestore.json` is never changed. Delete
+  `mock_state/` to go back to it. The copy is made again on the next read,
+  even while the API or dashboard is running. `mock_state/` is git-ignored and
+  left out of `archive.py` zips. Set `IG_MOCK_STATE_DIR` to keep the working
+  copy and outbox somewhere else (the dashboard reads it too). The end-to-end
+  tests use this so they never touch yours.
+- **Saved jobs.** The jobs already in `mock_firestore.json` have no recorded
+  postings, so the re-check after a search reports them as "couldn't be
+  loaded", just like closed postings in live mode.
+- **The dashboard and the API must agree.** `/health` reports
+  `{"status": "ok", "mode": "mock"}`. The dashboard sends its mode in an
+  `X-Job-Finder-Mode` header with every call, and the API refuses a call
+  from the other mode with a 409 that says how to fix it. This stops a mock
+  dashboard from starting a real search (which would email you), and stops a
+  live one from changing the mock data. Calls without the header (curl,
+  scripts) aren't checked.
 
 ## Gmail API setup
 
@@ -864,7 +917,9 @@ pipenv run pytest          # from backend/
 or `pytest` from the repository root to also run the archive-script tests.
 `tests/test_api.py` covers the HTTP API with FastAPI's test client, a fake
 search, and a temporary local store, so it needs neither network access nor a
-running server. The resume tests (`tests/test_resume*.py`) build their PDF and
+running server. `tests/test_mock_mode.py` covers mock mode, including a whole
+search of every configured board with network connections blocked. The suite
+always runs in live mode, even with `IG_MOCK_MODE` set in your shell or `.env`. The resume tests (`tests/test_resume*.py`) build their PDF and
 Word files by hand (`tests/resume_files.py`) and answer for the AI providers
 with a fake session, so they don't call any AI either.
 `tests/test_resume.py` also checks that `../frontend/src/test/fixtures/resume.json`

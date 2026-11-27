@@ -56,18 +56,25 @@ const config = (token?: string): SearchApiConfig => ({ baseUrl, token });
 
 describe("resolveSearchApiConfig", () => {
   it("defaults to a local API without a token", () => {
-    expect(resolveSearchApiConfig({})).toEqual({ baseUrl: DEFAULT_API_URL, token: undefined });
+    expect(resolveSearchApiConfig({})).toEqual({ baseUrl: DEFAULT_API_URL, token: undefined, mode: "live" });
   });
 
   it("reads IG_API_URL (trailing slashes dropped) and IG_API_TOKEN", () => {
     expect(resolveSearchApiConfig({ IG_API_URL: " https://api.example.com/ ", IG_API_TOKEN: " t0k " })).toEqual({
       baseUrl: "https://api.example.com",
       token: "t0k",
+      mode: "live",
     });
     expect(resolveSearchApiConfig({ IG_API_URL: "", IG_API_TOKEN: "  " })).toEqual({
       baseUrl: DEFAULT_API_URL,
       token: undefined,
+      mode: "live",
     });
+  });
+
+  it("is in mock mode when IG_MOCK_MODE is on", () => {
+    expect(resolveSearchApiConfig({ IG_MOCK_MODE: "1" }).mode).toBe("mock");
+    expect(resolveSearchApiConfig({ IG_MOCK_MODE: "false" }).mode).toBe("live");
   });
 });
 
@@ -82,6 +89,24 @@ describe("forwardToSearchApi", () => {
     expect(seen[0]).toMatchObject({ method: "POST", url: "/runs", body: '{"sites":["accenture"]}' });
     expect(seen[0].headers["content-type"]).toBe("application/json");
     expect(seen[0].headers.authorization).toBeUndefined();
+  });
+
+  it("says which mode the dashboard is in, so the API can refuse the other one", async () => {
+    await forwardToSearchApi("/runs/latest", {}, { ...config(), mode: "mock" });
+    await forwardToSearchApi("/runs/latest", {}, { ...config(), mode: "live" });
+    await forwardToSearchApi("/runs/latest", {}, config());
+    expect(seen.map((request) => request.headers["x-job-finder-mode"])).toEqual(["mock", "live", undefined]);
+  });
+
+  it("passes the API's mode mismatch through, so the dashboard shows how to fix it", async () => {
+    const error = "The dashboard is in mock mode but the search API is in live mode, so nothing was done.";
+    reply = (res) => {
+      res.writeHead(409, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error }));
+    };
+    const response = await forwardToSearchApi("/runs", { method: "POST" }, { ...config(), mode: "mock" });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error });
   });
 
   it("sends the token when one is configured", async () => {
@@ -134,6 +159,9 @@ describe("forwardToSearchApi", () => {
     const { error } = await response.json();
     expect(error).toContain(`The search API isn't reachable at http://127.0.0.1:${port}.`);
     expect(error).toContain("pipenv run uvicorn api:app");
+
+    const mock = await forwardToSearchApi("/runs/latest", {}, { baseUrl: `http://127.0.0.1:${port}`, token: undefined, mode: "mock" });
+    expect((await mock.json()).error).toContain("IG_MOCK_MODE=1 pipenv run uvicorn api:app");
   });
 });
 

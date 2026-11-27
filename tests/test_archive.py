@@ -56,7 +56,6 @@ def test_secrets_build_output_and_old_archives_are_left_out(project):
         "archive.py",
         "backend/.env.example",
         "backend/job_search.py",
-        "backend/local_firestore.json",
         "backend/tests/test_job_search.py",
         "docs/alignerr.txt",  # only the root one is yours
         "frontend/src/app/page.tsx",
@@ -75,6 +74,8 @@ def test_secrets_build_output_and_old_archives_are_left_out(project):
         "acme-firebase-adminsdk-x1y2z.json",
         ".git",
         "node_modules",
+        "test-results",
+        "playwright-report",
         "__pycache__",
         "job-finder-20260101-000000.zip",
     ],
@@ -87,10 +88,31 @@ def test_env_example_is_kept_even_though_it_matches_env_star():
     assert not archive.is_excluded(".env.example")
 
 
-def test_extra_exclude_patterns(project):
-    listed = _listed(project, extra=("local_firestore.json", "*.tsx"))
+def test_your_job_store_is_left_out_but_the_mock_store_is_kept(project):
+    (project / "backend/mock_firestore.json").write_text('{"jobs": {}}')
 
-    assert "backend/local_firestore.json" not in listed
+    listed = _listed(project)
+
+    assert "backend/local_firestore.json" not in listed  # holds your real resume
+    assert "backend/mock_firestore.json" in listed
+
+
+def test_mock_modes_working_data_is_left_out_but_its_seed_data_is_kept(project):
+    for relative in ("backend/mock_firestore.json", "backend/mock_responses.json",
+                     "backend/mock_state/firestore.json", "backend/mock_state/outbox/mock-0123456789abcdef.html"):
+        (project / relative).parent.mkdir(parents=True, exist_ok=True)
+        (project / relative).write_text("{}")
+
+    listed = _listed(project)
+
+    assert "backend/mock_firestore.json" in listed
+    assert "backend/mock_responses.json" in listed
+    assert not [name for name in listed if "mock_state" in name]
+
+
+def test_extra_exclude_patterns(project):
+    listed = _listed(project, extra=("*.tsx",))
+
     assert "frontend/src/app/page.tsx" not in listed
     assert "backend/job_search.py" in listed
 

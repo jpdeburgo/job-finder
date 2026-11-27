@@ -53,7 +53,7 @@ def wait_for(manager, run_id):
 
 def test_health():
     client, _ = make_client(FakeSearch())
-    assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/health").json() == {"status": "ok", "mode": "live"}
 
 
 def test_start_run_returns_202_and_runs_the_search_in_the_background():

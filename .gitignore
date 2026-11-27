@@ -257,3 +257,7 @@ pubsub-debug.log*
 
 # job_search.py --recheck-saved
 backend/remote_check_report.txt
+
+# Mock mode's working copy of mock_firestore.json and its email outbox
+# (IG_MOCK_MODE / npm run dev -- --mock); delete it to start over.
+backend/mock_state/

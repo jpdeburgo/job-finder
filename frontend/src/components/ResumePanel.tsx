@@ -268,7 +268,13 @@ function UploadCard({ resume, busy, store, onUpload, onRemove }: UploadProps) {
   const [pasting, setPasting] = useState(false);
   const [text, setText] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const where = store.emulator ? "the Firestore emulator" : store.backend === "local" ? "the local file" : "Firestore";
+  const where = store.mock
+    ? "the mock data"
+    : store.emulator
+      ? "the Firestore emulator"
+      : store.backend === "local"
+        ? "the local file"
+        : "Firestore";
 
   return (
     <Card>

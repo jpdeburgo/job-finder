@@ -3,6 +3,7 @@
 import pytest
 
 import job_search
+import mock_mode
 from job_sites import InsightGlobalSite
 
 
@@ -13,6 +14,13 @@ def pytest_configure(config):
     config.addinivalue_line(
         "markers", "job_pages: let Insight Global read job pages (off otherwise; see below)"
     )
+
+
+@pytest.fixture(autouse=True)
+def live_mode(monkeypatch):
+    """Tests run in live mode even if IG_MOCK_MODE is set in your shell or
+    backend/.env; tests/test_mock_mode.py turns mock mode on itself."""
+    monkeypatch.delenv(mock_mode.MOCK_ENV_VAR, raising=False)
 
 
 @pytest.fixture(autouse=True)

@@ -120,6 +120,10 @@ script, the CLI, and the dashboard can be used interchangeably.
 
 ## Run it
 
+`../setup.sh` (`../setup.ps1` on Windows) installs Node.js 22.13+ if it's
+missing or too old, then runs `npm install` here; see
+[Setup](../README.md#setup). By hand:
+
 ```bash
 cd frontend
 npm install
@@ -130,6 +134,42 @@ With nothing configured the dashboard opens `../backend/local_firestore.json`
 — the same file the script uses when Firebase isn't set up — and edits it in
 place. Run `pipenv run python job_search.py` in `backend/` and refresh to see
 new matches.
+
+## Mock mode
+
+To try everything offline on mock data, start the dashboard with `--mock` and
+the search API with `IG_MOCK_MODE=1`:
+
+```bash
+cd frontend && npm run dev -- --mock                       # or: npm run dev:mock
+cd backend && IG_MOCK_MODE=1 pipenv run uvicorn api:app --reload
+```
+
+The dashboard works exactly as in live mode, on
+`backend/mock_state/firestore.json`: a copy of `backend/mock_firestore.json`
+made the first time either side needs it. **Run search** searches mock job
+boards. The digest email is saved in `backend/mock_state/outbox/` instead of
+sent, and each job's **Digest email** link opens it from there. Reading your
+resume with AI is simulated. Skills, statuses, notes, and uploads are saved to
+the copy, so `mock_firestore.json` never changes. Delete `backend/mock_state/`
+to start over. A **Mock mode** badge shows in the header on every page. The
+details of what's simulated are in
+[`../backend/README.md`](../backend/README.md#mock-mode-offline-testing).
+
+`--mock` sets `IG_MOCK_MODE=1` for the server (`scripts/next.mjs` runs
+`next` without it). Other arguments go to `next` unchanged, so
+`npm run dev -- --mock --port 3001` works, and so does
+`npm run build && npm start -- --mock` (or `npm run start:mock`). Setting
+`IG_MOCK_MODE=1` yourself (shell, `frontend/.env.local`, or `backend/.env`)
+does the same thing. In mock mode, `IG_STATE_BACKEND`, the Firebase
+variables, and `IG_LOCAL_DB_PATH` are ignored.
+
+Both sides have to be in the same mode. Every call the dashboard makes to the
+API says which mode it's in, and the API refuses a call from the other mode.
+So a mock dashboard can't start a real search (one that emails you), and a
+live one can't change the mock data. If they don't match, **Run search** says
+so and how to fix it. If the API isn't running, the message gives the mock
+command to start it.
 
 ## Running a search
 
@@ -220,6 +260,7 @@ so both talk to the emulator. (`FIREBASE_PROJECT_ID` defaults to
 ## How it's built
 
 ```
+scripts/next.mjs                 `next` plus the --mock flag (npm run dev -- --mock)
 src/
 ├── app/
 │   ├── page.tsx                 home screen (/): reads the store, renders HomeOverview
@@ -235,12 +276,15 @@ src/
 │   ├── api/resume/route.ts      POST (a file as multipart, or JSON { text }), DELETE
 │   │                            → forwarded to backend/api.py (the file as base64) → { resume }
 │   ├── api/resume/analyze/…     POST { method: "ai" | "parse" } → forwarded to backend/api.py → { resume }
-│   └── api/runs/…               POST /api/runs, GET /api/runs/latest, GET /api/runs/:id
-│                                → forwarded to backend/api.py (FastAPI) → { run }
-├── components/                  client UI (HomeOverview, JobsDashboard, RunSearchPanel, SkillsEditor (with its star rating), ResumePanel, SiteNav, JobRow, JobDetails drawer, ...)
+│   ├── api/runs/…               POST /api/runs, GET /api/runs/latest, GET /api/runs/:id
+│   │                            → forwarded to backend/api.py (FastAPI) → { run }
+│   └── api/mock/emails/[id]/…   GET: a digest email from mock mode's outbox, as a page (404 outside mock mode)
+├── components/                  client UI (HomeOverview, JobsDashboard, RunSearchPanel, SkillsEditor (with its star rating), ResumePanel, SiteNav, JobRow, JobDetails drawer, MockModeBadge, ...)
 │   └── ui/                      shadcn/ui primitives (button, select, sheet, table, ...)
 └── lib/
     ├── config.ts                IG_STATE_BACKEND / Firebase env resolution (port of job_store.py)
+    ├── mock.ts                  mock mode (IG_MOCK_MODE): the mock database's paths and seeding (port of mock_mode.py)
+    ├── mock-ids.ts              mock outbox message IDs and their links (shared with the browser)
     ├── store/                   JobStore interface + Firestore (firebase-admin) and JSON-file implementations
     ├── status-update.ts         validates PATCH bodies; builds the same fields jobs_cli.py writes
     ├── skills.ts                the default skills, validating a list (port of search_skills.py), editing helpers
@@ -314,13 +358,40 @@ rules, so the session-cookie approach above is recommended.
 
 ```bash
 npm run dev            # development server
-npm run build && npm start
+npm run dev -- --mock  # the same, in mock mode (or: npm run dev:mock); see Mock mode
+npm run build && npm start   # npm start -- --mock (or npm run start:mock) for mock mode
 npm test               # vitest: lib, API routes (Node) + components (jsdom)
 npm run test:watch
 npm run test:coverage
+npm run test:e2e       # end-to-end, in a real browser (see below)
 npm run lint
 npm run typecheck
 ```
+
+### End-to-end tests
+
+`e2e/` drives the real dashboard and search API in a real browser
+([Playwright](https://playwright.dev)), both in
+[mock mode](#mock-mode), so nothing reaches the network, Gmail, or Firebase.
+`e2e/run-search.spec.ts` clicks **Run search** on the home screen. The search
+then really runs against the mock job boards. The test follows it until it
+finishes, then checks that the jobs it found are in the tracker, marked
+emailed, with a working **Digest email** link. It also checks that a second
+search has nothing new to email, and that clicking **Run search** in a second
+tab during a search follows that search instead of starting another.
+
+```bash
+../setup.sh                          # once: the backend's pipenv environment
+npx playwright install chromium      # once: the browser
+npm run test:e2e                     # about 3 minutes
+npx playwright show-report           # after a failure (traces are kept)
+```
+
+`playwright.config.ts` starts both servers and stops them afterwards: the API
+with `pipenv run uvicorn` on port 8765 and `next dev --mock` on port 3100.
+Both use `IG_MOCK_STATE_DIR` pointed at a temporary directory that's emptied
+first, so every run starts from `backend/mock_firestore.json`. Your own mock
+data and any dev server you have running on the usual ports are left alone.
 
 Tests never touch a real database: the data layer is exercised against a
 temporary copy of `src/test/fixtures/local_firestore.json` (generated by the

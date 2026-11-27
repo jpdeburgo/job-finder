@@ -4,6 +4,7 @@
  * everything is trivially unit-testable and usable on both server and client.
  */
 
+import { isMockMessageId, mockEmailUrl } from "./mock-ids";
 import type { Job, JobStatus, SalaryPeriod } from "./types";
 import { JOB_STATUSES, WORK_ARRANGEMENT_LABELS, isSalaryPeriod, isWorkArrangement } from "./types";
 
@@ -161,9 +162,13 @@ export function trackLabel(track: string | null): string {
 
 // --- Links --------------------------------------------------------------------
 
-/** Deep link that opens the digest email this job was sent in. */
+/**
+ * Deep link that opens the digest email this job was sent in. An email from
+ * mock mode's outbox (a `mock-...` ID) opens from there instead of Gmail.
+ */
 export function gmailMessageUrl(messageId: string | null): string | null {
   if (!messageId) return null;
+  if (isMockMessageId(messageId)) return mockEmailUrl(messageId);
   return `https://mail.google.com/mail/u/0/#all/${encodeURIComponent(messageId)}`;
 }
 

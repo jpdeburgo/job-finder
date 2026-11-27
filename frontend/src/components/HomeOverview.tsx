@@ -42,7 +42,7 @@ export function HomeOverview({ jobs, store }: Props) {
           {counts.total === 0 ? "Nothing tracked yet" : `${counts.total} job${counts.total === 1 ? "" : "s"} tracked`}
           {" · "}
           <span title={store.description}>
-            reading the {store.emulator ? "Firestore emulator" : STORE_LABEL[store.backend]}
+            reading the {store.mock ? "mock data" : store.emulator ? "Firestore emulator" : STORE_LABEL[store.backend]}
           </span>
         </p>
       </div>

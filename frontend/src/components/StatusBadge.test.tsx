@@ -75,6 +75,27 @@ describe("StoreBanner", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Emulator");
   });
 
+  it("says when it's the mock database, and how to start over", () => {
+    render(
+      <StoreBanner
+        store={{
+          backend: "local",
+          description: "mock database at /repo/backend/mock_state/firestore.json (a copy of mock_firestore.json)",
+          emulator: false,
+          envFile: null,
+          mock: true,
+        }}
+      />,
+    );
+    const banner = screen.getByRole("status");
+    expect(banner).toHaveTextContent("Mock mode");
+    expect(banner).toHaveTextContent("mock database at /repo/backend/mock_state/firestore.json");
+    expect(banner).toHaveTextContent("delete backend/mock_state/ to start over");
+    // Not the local file's advice about Firebase settings.
+    expect(banner).not.toHaveTextContent("Local file");
+    expect(banner).not.toHaveTextContent("GOOGLE_APPLICATION_CREDENTIALS");
+  });
+
   it("tells you which .env it read when falling back to the local file", () => {
     const { rerender } = render(
       <StoreBanner store={{ backend: "local", description: "local stand-in", emulator: false, envFile: "/repo/.env" }} />,

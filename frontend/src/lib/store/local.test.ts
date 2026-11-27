@@ -226,3 +226,49 @@ describe("LocalJsonJobStore", () => {
     });
   });
 });
+
+describe("LocalJsonJobStore in mock mode (seeded)", () => {
+  let seedPath: string;
+  let workingPath: string;
+
+  beforeEach(() => {
+    seedPath = path.join(dir, "mock_firestore.json");
+    workingPath = path.join(dir, "mock_state", "firestore.json");
+    fs.copyFileSync(FIXTURE, seedPath);
+  });
+
+  const mockConfig = () => config({ path: workingPath, seedPath });
+
+  it("says it's the mock database", () => {
+    expect(new LocalJsonJobStore(mockConfig()).info()).toEqual({
+      backend: "local",
+      description: `mock database at ${workingPath} (a copy of mock_firestore.json)`,
+      emulator: false,
+      envFile: null,
+      mock: true,
+    });
+  });
+
+  it("reads a copy of the seed, made on first use, and writes only to the copy", async () => {
+    const store = new LocalJsonJobStore(mockConfig());
+    const seedBefore = fs.readFileSync(seedPath, "utf-8");
+
+    const jobs = await store.listJobs();
+    expect(jobs.length).toBeGreaterThan(0);
+    expect(fs.readFileSync(workingPath, "utf-8")).toBe(seedBefore);
+
+    await store.updateJob(jobs[0].id, { status: "applied" });
+    expect((await store.getJob(jobs[0].id))?.status).toBe("applied");
+    expect(fs.readFileSync(seedPath, "utf-8")).toBe(seedBefore);
+  });
+
+  it("starts over from the seed when the copy is deleted", async () => {
+    const store = new LocalJsonJobStore(mockConfig());
+    const [job] = await store.listJobs();
+    await store.updateJob(job.id, { status: "applied" });
+
+    fs.rmSync(path.dirname(workingPath), { recursive: true });
+
+    expect((await store.getJob(job.id))?.status).toBe(job.status);
+  });
+});

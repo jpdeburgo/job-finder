@@ -14,6 +14,8 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 
+import mock_mode
+
 SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
 
 
@@ -36,7 +38,13 @@ def _save_token(token_path: Path, credentials: Credentials) -> None:
 
 
 def get_gmail_service() -> Any:
-    """Authorize Gmail, refreshing or bootstrapping a cached OAuth token."""
+    """Authorize Gmail, refreshing or bootstrapping a cached OAuth token.
+
+    In mock mode (``IG_MOCK_MODE``) it's a stand-in that saves messages to
+    mock_state/outbox/ instead of sending them (see mock_mode.py).
+    """
+    if mock_mode.enabled():
+        return mock_mode.MockGmailService()
     credentials_path = Path(
         os.environ.get("GMAIL_CREDENTIALS_PATH", "credentials.json")
     )

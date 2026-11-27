@@ -13,7 +13,9 @@ Always excluded (see EXCLUDED_NAMES / EXCLUDED_GLOBS):
 * version control: .git
 * dependencies and build output: node_modules, .next, .venv, __pycache__,
   coverage reports, previous archives, ...
-* your own notes in the project root: alignerr.txt (see PERSONAL_FILES)
+* your own files: alignerr.txt and backend/local_firestore.json (see PERSONAL_FILES)
+* mock mode's working data: backend/mock_state/ (backend/mock_firestore.json,
+  what it starts from, is kept)
 
 Standard library only, so it runs with any Python 3 and no virtualenv.
 """
@@ -59,6 +61,13 @@ EXCLUDED_NAMES = frozenset(
         ".idea",
         # apply_update.py's backups of the files an update replaced
         ".update-backups",
+        # Playwright's results from the end-to-end tests (frontend/)
+        "test-results",
+        "playwright-report",
+        "blob-report",
+        # Mock mode's working data (a copy of backend/mock_firestore.json
+        # and its email outbox), made on first use
+        "mock_state",
     }
 )
 # Glob patterns matched against the file/directory name.
@@ -77,7 +86,12 @@ ALWAYS_INCLUDED = frozenset({".env.example"})
 # Your own files, not part of the project: never archived. Paths relative to
 # the project root (a file of the same name elsewhere is archived as usual).
 # apply_update.py never overwrites or deletes them either.
-PERSONAL_FILES = ("alignerr.txt",)
+PERSONAL_FILES = (
+    "alignerr.txt",
+    # Your real job store: it holds your uploaded resume. The archive gets
+    # backend/mock_firestore.json instead (same data, made-up personal details).
+    "backend/local_firestore.json",
+)
 
 DEFAULT_ARCHIVE_PREFIX = "job-finder"
 
